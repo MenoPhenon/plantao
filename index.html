@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Plantões</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <section id="view-registrar">
+      <h1>Plantões</h1>
+
+      <div id="idle" class="card">
+        <button id="btn-iniciar" class="big">Iniciar plantão</button>
+      </div>
+
+      <div id="running" class="card" hidden>
+        <p class="running-label">Em plantão desde</p>
+        <p id="running-since" class="running-time"></p>
+        <button id="btn-encerrar" class="big danger">Encerrar</button>
+        <button id="btn-cancelar" class="link">Cancelar (apertei sem querer)</button>
+      </div>
+
+      <p id="flash" class="flash" role="status" aria-live="polite"></p>
+
+      <details class="card">
+        <summary>Lançar manualmente</summary>
+        <form id="form-manual" class="fields">
+          <label>Data <input type="date" name="date" required></label>
+          <label>Hora inicial <input type="time" name="start" required></label>
+          <label>Hora final <input type="time" name="end" required></label>
+          <p class="hint">Se a hora final for menor que a inicial, conta como dia seguinte.</p>
+          <p class="error" role="alert"></p>
+          <button type="submit">Salvar</button>
+        </form>
+      </details>
+    </section>
+
+    <section id="view-resumo" hidden>
+      <div class="period">
+        <button id="prev-month" aria-label="Mês anterior">‹</button>
+        <label>De <input type="date" id="from"></label>
+        <label>Até <input type="date" id="to"></label>
+        <button id="next-month" aria-label="Próximo mês">›</button>
+      </div>
+
+      <table id="tabela">
+        <thead><tr><th>DATA</th><th>HORA INICIAL</th><th>HORA FINAL</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="empty" class="hint" hidden>Nenhum plantão neste período.</p>
+      <p id="total" class="total"></p>
+
+      <div class="backup">
+        <button id="btn-export">Exportar backup</button>
+        <button id="btn-import">Importar backup</button>
+        <input type="file" id="file-import" accept="application/json,.json" hidden>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button data-view="registrar" aria-current="page">Registrar</button>
+    <button data-view="resumo">Resumo</button>
+  </nav>
+
+  <dialog id="dlg">
+    <form id="form-edit" class="fields" method="dialog">
+      <p id="dlg-info" class="dlg-info"></p>
+      <label>Data <input type="date" name="date" required></label>
+      <label>Hora inicial <input type="time" name="start" required></label>
+      <label>Hora final <input type="time" name="end" required></label>
+      <p class="error" role="alert"></p>
+      <div class="row">
+        <button value="save" class="primary">Salvar</button>
+        <button value="delete" class="danger">Excluir</button>
+        <button value="close" formnovalidate>Fechar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
