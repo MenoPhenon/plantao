@@ -158,3 +158,4 @@ $('#file-import').addEventListener('change', async ev => {
 document.addEventListener('visibilitychange', () => document.hidden || renderHome());
 store.requestPersist();
 renderHome();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
