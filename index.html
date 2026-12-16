@@ -7,80 +7,107 @@
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <meta name="theme-color" content="#1565c0">
+  <meta name="theme-color" content="#0e0e0e">
+  <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Plantões">
 </head>
 <body>
   <main>
     <section id="view-registrar">
-      <h1>Plantões</h1>
+      <header class="hd">
+        <h1>plantões</h1>
+        <span id="today" class="lb mono"></span>
+      </header>
 
-      <div id="idle" class="card">
-        <button id="btn-iniciar" class="big">Iniciar plantão</button>
+      <div class="bx">
+        <div class="lb">status</div>
+        <div class="status"><span id="dot" class="dot"></span><span id="status-text">Livre</span></div>
       </div>
 
-      <div id="running" class="card" hidden>
-        <p class="running-label">Em plantão desde</p>
-        <p id="running-since" class="running-time"></p>
-        <button id="btn-encerrar" class="big danger">Encerrar</button>
-        <button id="btn-cancelar" class="link">Cancelar (apertei sem querer)</button>
+      <div id="idle" class="stack">
+        <div class="grid2">
+          <div class="bx"><div id="month-label" class="lb">mês</div><div id="month-total" class="mono stat">0:00</div></div>
+          <div class="bx"><div class="lb">registros</div><div id="month-count" class="mono stat">00</div></div>
+        </div>
+        <button id="btn-iniciar" class="btn">Iniciar plantão</button>
+        <button id="btn-manual" class="link lb">+ lançar manualmente</button>
       </div>
 
-      <p id="flash" class="flash" role="status" aria-live="polite"></p>
+      <div id="running" class="stack" hidden>
+        <div class="bx timer">
+          <div class="lb">tempo decorrido</div>
+          <div id="elapsed" class="mono clock">00:00:00</div>
+          <div id="running-since" class="lb mono"></div>
+        </div>
+        <button id="btn-encerrar" class="btn">Encerrar</button>
+        <button id="btn-cancelar" class="link lb">cancelar</button>
+      </div>
 
-      <details class="card">
-        <summary>Lançar manualmente</summary>
-        <form id="form-manual" class="fields">
-          <label>Data <input type="date" name="date" required></label>
-          <label>Hora inicial <input type="time" name="start" required></label>
-          <label>Hora final <input type="time" name="end" required></label>
-          <p class="hint">Se a hora final for menor que a inicial, conta como dia seguinte.</p>
-          <p class="error" role="alert"></p>
-          <button type="submit">Salvar</button>
-        </form>
-      </details>
+      <p id="flash" class="flash mono" role="status" aria-live="polite"></p>
+
+      <form id="form-manual" class="bx fields" hidden>
+        <div class="lb">lançamento manual</div>
+        <label><span class="lb">data</span><input type="date" name="date" required></label>
+        <div class="grid2">
+          <label><span class="lb">início</span><input type="time" name="start" required></label>
+          <label><span class="lb">fim</span><input type="time" name="end" required></label>
+        </div>
+        <p class="hint">Fim menor que o início conta como dia seguinte.</p>
+        <p class="error" role="alert"></p>
+        <div class="grid2">
+          <button type="button" id="btn-manual-close" class="ghost">Fechar</button>
+          <button type="submit" class="btn sm">Salvar</button>
+        </div>
+      </form>
     </section>
 
     <section id="view-resumo" hidden>
-      <div class="period">
-        <button id="prev-month" aria-label="Mês anterior">‹</button>
-        <label>De <input type="date" id="from"></label>
-        <label>Até <input type="date" id="to"></label>
-        <button id="next-month" aria-label="Próximo mês">›</button>
+      <header class="hd">
+        <button id="prev-month" class="icon" aria-label="Mês anterior">‹</button>
+        <button id="period-label" class="period mono" aria-expanded="false" aria-controls="range"></button>
+        <button id="next-month" class="icon" aria-label="Próximo mês">›</button>
+      </header>
+
+      <div id="range" class="bx grid2" hidden>
+        <label><span class="lb">de</span><input type="date" id="from"></label>
+        <label><span class="lb">até</span><input type="date" id="to"></label>
       </div>
 
-      <table id="tabela">
+      <table id="tabela" class="mono">
         <thead><tr><th>DATA</th><th>HORA INICIAL</th><th>HORA FINAL</th></tr></thead>
         <tbody></tbody>
       </table>
-      <p id="empty" class="hint" hidden>Nenhum plantão neste período.</p>
-      <p id="total" class="total"></p>
+      <p id="empty" class="hint center" hidden>Nenhum plantão neste período.</p>
+      <div class="hd total"><span id="total-label" class="lb">total</span><span id="total" class="mono"></span></div>
 
-      <div class="backup">
-        <button id="btn-export">Exportar backup</button>
-        <button id="btn-import">Importar backup</button>
+      <div class="grid2 backup">
+        <button id="btn-export" class="ghost lb">exportar</button>
+        <button id="btn-import" class="ghost lb">importar</button>
         <input type="file" id="file-import" accept="application/json,.json" hidden>
       </div>
     </section>
   </main>
 
   <nav>
-    <button data-view="registrar" aria-current="page">Registrar</button>
-    <button data-view="resumo">Resumo</button>
+    <button data-view="registrar" aria-current="page">REGISTRAR</button>
+    <button data-view="resumo">RESUMO</button>
   </nav>
 
   <dialog id="dlg">
     <form id="form-edit" class="fields" method="dialog">
-      <p id="dlg-info" class="dlg-info"></p>
-      <label>Data <input type="date" name="date" required></label>
-      <label>Hora inicial <input type="time" name="start" required></label>
-      <label>Hora final <input type="time" name="end" required></label>
+      <div id="dlg-info" class="lb mono"></div>
+      <label><span class="lb">data</span><input type="date" name="date" required></label>
+      <div class="grid2">
+        <label><span class="lb">início</span><input type="time" name="start" required></label>
+        <label><span class="lb">fim</span><input type="time" name="end" required></label>
+      </div>
       <p class="error" role="alert"></p>
-      <div class="row">
-        <button value="save" class="primary">Salvar</button>
-        <button value="delete" class="danger">Excluir</button>
-        <button value="close" formnovalidate>Fechar</button>
+      <button value="save" class="btn sm">Salvar</button>
+      <div class="grid2">
+        <button value="delete" class="ghost danger" formnovalidate>Excluir</button>
+        <button value="close" class="ghost" formnovalidate>Fechar</button>
       </div>
     </form>
   </dialog>

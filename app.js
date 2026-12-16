@@ -25,26 +25,47 @@ function flash(msg) {
   flashTimer = setTimeout(() => ($('#flash').textContent = ''), 4000);
 }
 
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const pad = n => String(n).padStart(2, '0');
+let ticker;
+
 function renderHome() {
   const running = store.getRunning();
   $('#idle').hidden = !!running;
   $('#running').hidden = !running;
+  $('#dot').classList.toggle('on', !!running);
+  $('#status-text').textContent = running ? 'Em plantão' : 'Livre';
+  $('#today').textContent = fmtDate(today()).replace('/', '.');
+  clearInterval(ticker);
   if (running) {
-    const [date, time] = running.split('T');
-    $('#running-since').textContent = date === today() ? time : `${fmtDate(date)} ${time}`;
+    const [date, t] = running.split('T'), time = t.slice(0, 5);
+    $('#running-since').textContent = `início ${date === today() ? '' : fmtDate(date) + ' '}${time}`;
+    const tick = () => {
+      const s = Math.max(0, Math.floor((Date.now() - new Date(running)) / 1000)); // 'YYYY-MM-DDTHH:MM' parses as local time
+      $('#elapsed').textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+    };
+    tick();
+    ticker = setInterval(tick, 1000);
+  } else {
+    const now = new Date(), { from, to } = monthRange(now);
+    const rows = inRange(store.loadEntries(), from, to);
+    $('#month-label').textContent = MESES[now.getMonth()];
+    $('#month-total').textContent = fmtDuration(rows.reduce((s, e) => s + minutes(e.start, e.end), 0));
+    $('#month-count').textContent = pad(rows.length);
   }
 }
 
 $('#btn-iniciar').addEventListener('click', () => {
-  const { date, time } = localParts(new Date());
-  store.setRunning(`${date}T${time}`);
+  const d = new Date(), { date, time } = localParts(d);
+  store.setRunning(`${date}T${time}:${pad(d.getSeconds())}`); // seconds only feed the on-screen timer
+  manual.hidden = true;
   renderHome();
 });
 
 $('#btn-encerrar').addEventListener('click', () => {
   const running = store.getRunning();
   if (!running) return renderHome();
-  const [date, time] = running.split('T');
+  const [date, t] = running.split('T'), time = t.slice(0, 5);
   const now = localParts(new Date());
   const segs = splitShift(date, time, now.date, now.time);
   store.addSegments(segs);
@@ -60,7 +81,12 @@ $('#btn-cancelar').addEventListener('click', () => {
 });
 
 const manual = $('#form-manual');
-manual.date.value = today();
+$('#btn-manual').addEventListener('click', () => {
+  manual.date.value ||= today();
+  manual.hidden = false;
+  manual.start.focus();
+});
+$('#btn-manual-close').addEventListener('click', () => (manual.hidden = true));
 manual.addEventListener('submit', e => {
   e.preventDefault();
   const { date, start, end } = Object.fromEntries(new FormData(manual));
@@ -69,6 +95,8 @@ manual.addEventListener('submit', e => {
   if (err) return;
   store.addSegments(manualToSegments(date, start, end));
   manual.start.value = manual.end.value = '';
+  manual.hidden = true;
+  renderHome();
   flash(`Plantão registrado: ${fmtDate(date)} ${start} – ${end}`);
 });
 
@@ -80,17 +108,27 @@ $('#from').addEventListener('change', renderResumo);
 $('#to').addEventListener('change', renderResumo);
 
 function shiftMonth(delta) {
-  const [y, m] = $('#from').value.split('-').map(Number);
+  const [y, m] = ($('#from').value || today()).split('-').map(Number);
   const r = monthRange(new Date(y, m - 1 + delta, 1));
   $('#from').value = r.from;
   $('#to').value = r.to;
   renderResumo();
 }
+$('#period-label').addEventListener('click', ev => {
+  $('#range').hidden = !$('#range').hidden;
+  ev.currentTarget.setAttribute('aria-expanded', String(!$('#range').hidden));
+});
 $('#prev-month').addEventListener('click', () => shiftMonth(-1));
 $('#next-month').addEventListener('click', () => shiftMonth(1));
 
 function renderResumo() {
-  const rows = inRange(store.loadEntries(), $('#from').value, $('#to').value);
+  const from = $('#from').value, to = $('#to').value;
+  const rows = inRange(store.loadEntries(), from, to);
+  const [y, m] = (from || today()).split('-').map(Number);
+  const whole = monthRange(new Date(y, m - 1, 1));
+  $('#period-label').textContent = from === whole.from && to === whole.to
+    ? `${MESES[m - 1].toUpperCase()} ${y}`
+    : `${from ? fmtDate(from) : '…'} – ${to ? fmtDate(to) : '…'}`;
   const tbody = $('#tabela tbody');
   tbody.replaceChildren(...rows.map(e => {
     const tr = document.createElement('tr');
@@ -100,7 +138,8 @@ function renderResumo() {
   }));
   $('#empty').hidden = rows.length > 0;
   const total = rows.reduce((s, e) => s + minutes(e.start, e.end), 0);
-  $('#total').textContent = rows.length ? `Total: ${fmtDuration(total)} · ${rows.length} plantões` : '';
+  $('#total').textContent = fmtDuration(total);
+  $('#total-label').textContent = `total · ${rows.length} registro${rows.length === 1 ? '' : 's'}`;
 }
 
 // ---- edit dialog
