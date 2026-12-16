@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   splitShift, manualToSegments, validateManual, localParts, minutes,
-  fmtDuration, fmtDate, weekday, monthRange, inRange,
+  fmtDuration, fmtDate, weekday, monthRange, inRange, parseBackup,
 } from '../logic.js';
 
 test('splitShift same day', () =>
@@ -66,4 +66,19 @@ test('inRange filters and sorts', () => {
     { id: 'd', date: '2026-10-02', start: '21:50', end: '23:59' },
   ];
   assert.deepEqual(inRange(e, '2026-10-01', '2026-10-31').map(x => x.id), ['d', 'c', 'a']);
+});
+
+test('parseBackup accepts valid', () => {
+  const entries = [{ id: 'a', date: '2026-10-02', start: '21:50', end: '23:59' }];
+  assert.deepEqual(parseBackup(JSON.stringify({ app: 'plantao', version: 1, entries })), entries);
+});
+
+test('parseBackup rejects', () => {
+  for (const bad of [
+    'not json',
+    '{"app":"x","entries":[]}',
+    '{"app":"plantao","entries":{}}',
+    '{"app":"plantao","entries":[{"id":"a","date":"2026-10-02","start":"9h","end":"10:00"}]}',
+    'null',
+  ]) assert.throws(() => parseBackup(bad), /Arquivo de backup inválido/, bad);
 });

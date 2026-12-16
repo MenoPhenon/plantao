@@ -41,3 +41,14 @@ export const monthRange = d => ({
 export const inRange = (entries, from, to) =>
   entries.filter(e => e.date >= from && e.date <= to)
     .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/, TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+export function parseBackup(text) {
+  const fail = () => { throw new Error('Arquivo de backup inválido'); };
+  let data;
+  try { data = JSON.parse(text); } catch { fail(); }
+  if (data?.app !== 'plantao' || !Array.isArray(data.entries)) fail();
+  for (const e of data.entries)
+    if (typeof e?.id !== 'string' || !DATE.test(e.date) || !TIME.test(e.start) || !TIME.test(e.end)) fail();
+  return data.entries;
+}
