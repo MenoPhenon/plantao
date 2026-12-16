@@ -126,8 +126,7 @@ edit.addEventListener('submit', ev => {
     edit.querySelector('.error').textContent = err || '';
     if (err) return ev.preventDefault();
     // re-split so an edit that now crosses midnight still becomes one row per day
-    store.deleteEntry(editing.id);
-    store.addSegments(manualToSegments(date, start, end));
+    store.replaceEntry(editing.id, manualToSegments(date, start, end));
   }
   renderResumo();
 });
@@ -138,7 +137,7 @@ $('#btn-export').addEventListener('click', () => {
   a.href = URL.createObjectURL(new Blob([store.backupText()], { type: 'application/json' }));
   a.download = `plantoes-${today()}.json`;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000); // Safari loses the blob if revoked immediately
 });
 $('#btn-import').addEventListener('click', () => $('#file-import').click());
 $('#file-import').addEventListener('change', async ev => {

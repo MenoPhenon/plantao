@@ -8,6 +8,8 @@ export const addSegments = segs =>
   saveEntries([...loadEntries(), ...segs.map(s => ({ id: crypto.randomUUID(), ...s }))]);
 export const updateEntry = entry => saveEntries(loadEntries().map(e => (e.id === entry.id ? entry : e)));
 export const deleteEntry = id => saveEntries(loadEntries().filter(e => e.id !== id));
+export const replaceEntry = (id, segs) => // one write, so a failure can't lose the original row
+  saveEntries([...loadEntries().filter(e => e.id !== id), ...segs.map(s => ({ id: crypto.randomUUID(), ...s }))]);
 
 export const getRunning = () => localStorage.getItem(RUN);
 export const setRunning = ts => (ts ? localStorage.setItem(RUN, ts) : localStorage.removeItem(RUN));

@@ -82,3 +82,9 @@ test('parseBackup rejects', () => {
     'null',
   ]) assert.throws(() => parseBackup(bad), /Arquivo de backup inválido/, bad);
 });
+
+test('splitShift never yields a zero-length 23:59 row', () => {
+  assert.deepEqual(splitShift('2026-10-10', '23:59', '2026-10-11', '00:00'), []);
+  assert.deepEqual(manualToSegments('2026-10-10', '23:59', '00:30'),
+    [{ date: '2026-10-11', start: '00:00', end: '00:30' }]);
+});

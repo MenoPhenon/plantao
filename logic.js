@@ -8,7 +8,7 @@ export function splitShift(startDate, start, endDate, end) {
   const out = [];
   let date = startDate, s = start;
   while (date < endDate) {
-    out.push({ date, start: s, end: '23:59' });
+    if (s < '23:59') out.push({ date, start: s, end: '23:59' }); // skips empty 23:59–23:59 head
     date = nextDay(date); s = '00:00';
   }
   if (s < end) out.push({ date, start: s, end }); // skips empty tail (e.g. ended at 00:00)
