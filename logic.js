@@ -52,3 +52,10 @@ export function parseBackup(text) {
     if (typeof e?.id !== 'string' || !DATE.test(e.date) || !TIME.test(e.start) || !TIME.test(e.end)) fail();
   return data.entries;
 }
+
+// hour: 0–24 (fractional). t is how far the sun/moon has travelled, from rise (0) to set (1).
+export function skyAt(hour) {
+  const phase = hour < 5 || hour >= 19 ? 'night' : hour < 7 ? 'dawn' : hour < 17 ? 'day' : 'dusk';
+  const sun = hour >= 6 && hour < 18;
+  return { phase, orb: sun ? 'sun' : 'moon', t: sun ? (hour - 6) / 12 : ((hour + 6) % 24) / 12 };
+}

@@ -7,107 +7,113 @@
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <meta name="theme-color" content="#0e0e0e">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#06122b">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Plantões">
 </head>
-<body>
+<body data-sky="night" data-view="registrar">
+  <div class="scene" aria-hidden="true">
+    <svg id="stars" class="stars"></svg>
+    <svg class="path" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100 C18 34 34 0 50 0 S82 34 100 100" vector-effect="non-scaling-stroke"/></svg>
+    <div class="orb"></div>
+    <svg class="clouds" viewBox="0 0 390 160"><path d="M250 74h76a16 16 0 0 0 0-32 24 24 0 0 0-45-8 21 21 0 0 0-31 40z"/><path d="M34 138h54a11 11 0 0 0 0-22 17 17 0 0 0-31-5 14 14 0 0 0-23 27z" opacity=".7"/></svg>
+    <svg class="land" viewBox="0 0 390 420" preserveAspectRatio="xMidYMax slice">
+      <path class="hill1" d="M0 160 Q95 60 195 130 T390 100V420H0z"/>
+      <g id="building"><rect class="bld" x="250" y="58" width="72" height="200" rx="4"/></g>
+      <path class="hill2" d="M0 225 Q125 160 235 215 T390 195V420H0z"/>
+    </svg>
+  </div>
+
   <main>
     <section id="view-registrar">
-      <header class="hd">
-        <h1>plantões</h1>
-        <span id="today" class="lb mono"></span>
+      <header>
+        <h1 id="title"></h1>
+        <span id="subtitle"></span>
       </header>
+      <div id="elapsed" class="clock" role="timer" hidden><span id="el-hm"></span><small id="el-s"></small></div>
 
-      <div class="bx">
-        <div class="lb">status</div>
-        <div class="status"><span id="dot" class="dot"></span><span id="status-text">Livre</span></div>
+      <div class="space"></div>
+      <p id="flash" class="flash" role="status" aria-live="polite"></p>
+
+      <div id="idle" class="card">
+        <div class="grid2">
+          <div><span id="month-label" class="lb"></span><strong id="month-total"></strong></div>
+          <div><span class="lb">Registros</span><strong id="month-count"></strong></div>
+        </div>
+        <button id="btn-iniciar" class="cta">Iniciar plantão</button>
+        <button id="btn-manual" class="link">Lançar manualmente</button>
       </div>
 
-      <div id="idle" class="stack">
-        <div class="grid2">
-          <div class="bx"><div id="month-label" class="lb">mês</div><div id="month-total" class="mono stat">0:00</div></div>
-          <div class="bx"><div class="lb">registros</div><div id="month-count" class="mono stat">00</div></div>
-        </div>
-        <button id="btn-iniciar" class="btn">Iniciar plantão</button>
-        <button id="btn-manual" class="link lb">+ lançar manualmente</button>
+      <div id="running" class="onduty" hidden>
+        <button id="btn-encerrar" class="cta">Encerrar plantão</button>
+        <button id="btn-cancelar" class="link">Cancelar</button>
       </div>
-
-      <div id="running" class="stack" hidden>
-        <div class="bx timer">
-          <div class="lb">tempo decorrido</div>
-          <div id="elapsed" class="mono clock">00:00:00</div>
-          <div id="running-since" class="lb mono"></div>
-        </div>
-        <button id="btn-encerrar" class="btn">Encerrar</button>
-        <button id="btn-cancelar" class="link lb">cancelar</button>
-      </div>
-
-      <p id="flash" class="flash mono" role="status" aria-live="polite"></p>
-
-      <form id="form-manual" class="bx fields" hidden>
-        <div class="lb">lançamento manual</div>
-        <label><span class="lb">data</span><input type="date" name="date" required></label>
-        <div class="grid2">
-          <label><span class="lb">início</span><input type="time" name="start" required></label>
-          <label><span class="lb">fim</span><input type="time" name="end" required></label>
-        </div>
-        <p class="hint">Fim menor que o início conta como dia seguinte.</p>
-        <p class="error" role="alert"></p>
-        <div class="grid2">
-          <button type="button" id="btn-manual-close" class="ghost">Fechar</button>
-          <button type="submit" class="btn sm">Salvar</button>
-        </div>
-      </form>
     </section>
 
     <section id="view-resumo" hidden>
-      <header class="hd">
-        <button id="prev-month" class="icon" aria-label="Mês anterior">‹</button>
-        <button id="period-label" class="period mono" aria-expanded="false" aria-controls="range"></button>
-        <button id="next-month" class="icon" aria-label="Próximo mês">›</button>
+      <header>
+        <button id="period-label" class="period" aria-expanded="false" aria-controls="range"></button>
+        <div class="arrows">
+          <button id="prev-month" aria-label="Mês anterior">‹</button>
+          <button id="next-month" aria-label="Próximo mês">›</button>
+        </div>
       </header>
 
-      <div id="range" class="bx grid2" hidden>
-        <label><span class="lb">de</span><input type="date" id="from"></label>
-        <label><span class="lb">até</span><input type="date" id="to"></label>
+      <div class="paper">
+        <div id="range" class="grid2" hidden>
+          <label>De <input type="date" id="from"></label>
+          <label>Até <input type="date" id="to"></label>
+        </div>
+        <table id="tabela">
+          <thead><tr><th>Data</th><th>Hora inicial</th><th>Hora final</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="empty" hidden>Nenhum plantão neste período.</p>
+        <div class="total"><span id="total-label"></span><b id="total"></b></div>
       </div>
 
-      <table id="tabela" class="mono">
-        <thead><tr><th>DATA</th><th>HORA INICIAL</th><th>HORA FINAL</th></tr></thead>
-        <tbody></tbody>
-      </table>
-      <p id="empty" class="hint center" hidden>Nenhum plantão neste período.</p>
-      <div class="hd total"><span id="total-label" class="lb">total</span><span id="total" class="mono"></span></div>
-
       <div class="grid2 backup">
-        <button id="btn-export" class="ghost lb">exportar</button>
-        <button id="btn-import" class="ghost lb">importar</button>
+        <button id="btn-export">Exportar backup</button>
+        <button id="btn-import">Importar backup</button>
         <input type="file" id="file-import" accept="application/json,.json" hidden>
       </div>
     </section>
   </main>
 
   <nav>
-    <button data-view="registrar" aria-current="page">REGISTRAR</button>
-    <button data-view="resumo">RESUMO</button>
+    <button data-view="registrar" aria-current="page">Registrar</button>
+    <button data-view="resumo">Resumo</button>
   </nav>
 
-  <dialog id="dlg">
-    <form id="form-edit" class="fields" method="dialog">
-      <div id="dlg-info" class="lb mono"></div>
-      <label><span class="lb">data</span><input type="date" name="date" required></label>
+  <dialog id="dlg-manual" aria-labelledby="manual-title">
+    <form id="form-manual" method="dialog">
+      <h2 id="manual-title">Lançar plantão</h2>
+      <label>Data <input type="date" name="date" required></label>
       <div class="grid2">
-        <label><span class="lb">início</span><input type="time" name="start" required></label>
-        <label><span class="lb">fim</span><input type="time" name="end" required></label>
+        <label>Hora inicial <input type="time" name="start" required></label>
+        <label>Hora final <input type="time" name="end" required></label>
+      </div>
+      <p class="hint">Se a hora final for menor que a inicial, conta como dia seguinte.</p>
+      <p class="error" role="alert"></p>
+      <button value="save" class="cta">Salvar plantão</button>
+      <button value="close" class="link" formnovalidate>Fechar</button>
+    </form>
+  </dialog>
+
+  <dialog id="dlg" aria-labelledby="dlg-info">
+    <form id="form-edit" method="dialog">
+      <h2 id="dlg-info"></h2>
+      <label>Data <input type="date" name="date" required></label>
+      <div class="grid2">
+        <label>Hora inicial <input type="time" name="start" required></label>
+        <label>Hora final <input type="time" name="end" required></label>
       </div>
       <p class="error" role="alert"></p>
-      <button value="save" class="btn sm">Salvar</button>
+      <button value="save" class="cta">Salvar alterações</button>
       <div class="grid2">
-        <button value="delete" class="ghost danger" formnovalidate>Excluir</button>
-        <button value="close" class="ghost" formnovalidate>Fechar</button>
+        <button value="delete" class="plain danger" formnovalidate>Excluir</button>
+        <button value="close" class="plain" formnovalidate>Fechar</button>
       </div>
     </form>
   </dialog>

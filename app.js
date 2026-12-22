@@ -1,6 +1,6 @@
 import {
   splitShift, manualToSegments, validateManual, localParts, minutes,
-  fmtDuration, fmtDate, weekday, monthRange, inRange,
+  fmtDuration, fmtDate, weekday, monthRange, inRange, skyAt,
 } from './logic.js';
 import * as store from './store.js';
 
@@ -12,9 +12,35 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 function show(view) {
   document.querySelectorAll('nav button').forEach(b =>
     b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  document.body.dataset.view = view;
   $('#view-registrar').hidden = view !== 'registrar';
   $('#view-resumo').hidden = view !== 'resumo';
   view === 'resumo' ? renderResumo() : renderHome();
+}
+
+// ---- sky
+const SVG = 'http://www.w3.org/2000/svg';
+const add = (parent, tag, attrs) => {
+  const el = parent.appendChild(document.createElementNS(SVG, tag));
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+};
+for (let i = 0; i < 60; i++) add($('#stars'), 'circle', {
+  cx: `${Math.random() * 100}%`, cy: `${Math.random() * 100}%`, r: .5 + Math.random() * 1.1,
+  opacity: .35 + Math.random() * .6, class: i % 5 ? '' : 'tw', style: `animation-delay:${i % 7 * .5}s`,
+});
+for (let i = 0; i < 18; i++) add($('#building'), 'rect', {
+  x: 260 + i % 3 * 19, y: 70 + Math.floor(i / 3) * 21, width: 12, height: 13, rx: 2, class: i === 4 ? 'win lamp' : 'win',
+});
+
+function paintSky() {
+  const now = new Date(), { phase, orb, t } = skyAt(now.getHours() + now.getMinutes() / 60);
+  document.body.dataset.sky = phase;
+  document.body.toggleAttribute('data-on', !!store.getRunning());
+  const el = $('.orb');
+  el.classList.toggle('sun', orb === 'sun');
+  el.style.setProperty('--t', t);
+  el.style.setProperty('--lift', Math.sin(Math.PI * t));
+  $('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue('--s1').trim();
 }
 
 // ---- home
@@ -25,40 +51,41 @@ function flash(msg) {
   flashTimer = setTimeout(() => ($('#flash').textContent = ''), 4000);
 }
 
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const pad = n => String(n).padStart(2, '0');
+const hours = rows => fmtDuration(rows.reduce((s, e) => s + minutes(e.start, e.end), 0)).replace(':', 'h ');
 let ticker;
 
 function renderHome() {
-  const running = store.getRunning();
+  const running = store.getRunning(), now = new Date();
+  paintSky();
   $('#idle').hidden = !!running;
-  $('#running').hidden = !running;
-  $('#dot').classList.toggle('on', !!running);
-  $('#status-text').textContent = running ? 'Em plantão' : 'Livre';
-  $('#today').textContent = fmtDate(today()).replace('/', '.');
+  $('#running').hidden = $('#elapsed').hidden = !running;
   clearInterval(ticker);
   if (running) {
     const [date, t] = running.split('T'), time = t.slice(0, 5);
-    $('#running-since').textContent = `início ${date === today() ? '' : fmtDate(date) + ' '}${time}`;
+    $('#title').textContent = 'Em plantão';
+    $('#subtitle').textContent = `desde ${date === today() ? '' : fmtDate(date) + ' '}${time}`;
     const tick = () => {
-      const s = Math.max(0, Math.floor((Date.now() - new Date(running)) / 1000)); // 'YYYY-MM-DDTHH:MM' parses as local time
-      $('#elapsed').textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+      const s = Math.max(0, Math.floor((Date.now() - new Date(running)) / 1000)); // no timezone suffix, so it parses as local time
+      $('#el-hm').textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}`;
+      $('#el-s').textContent = pad(s % 60);
     };
     tick();
     ticker = setInterval(tick, 1000);
   } else {
-    const now = new Date(), { from, to } = monthRange(now);
-    const rows = inRange(store.loadEntries(), from, to);
+    const h = now.getHours(), { from, to } = monthRange(now), rows = inRange(store.loadEntries(), from, to);
+    $('#title').textContent = h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite';
+    $('#subtitle').textContent = `${weekday(today())}, ${now.getDate()} ${MESES[now.getMonth()].slice(0, 3).toLowerCase()}`;
     $('#month-label').textContent = MESES[now.getMonth()];
-    $('#month-total').textContent = fmtDuration(rows.reduce((s, e) => s + minutes(e.start, e.end), 0));
-    $('#month-count').textContent = pad(rows.length);
+    $('#month-total').textContent = hours(rows);
+    $('#month-count').textContent = rows.length;
   }
 }
 
 $('#btn-iniciar').addEventListener('click', () => {
   const d = new Date(), { date, time } = localParts(d);
   store.setRunning(`${date}T${time}:${pad(d.getSeconds())}`); // seconds only feed the on-screen timer
-  manual.hidden = true;
   renderHome();
 });
 
@@ -82,20 +109,18 @@ $('#btn-cancelar').addEventListener('click', () => {
 
 const manual = $('#form-manual');
 $('#btn-manual').addEventListener('click', () => {
-  manual.date.value ||= today();
-  manual.hidden = false;
-  manual.start.focus();
+  manual.reset();
+  manual.date.value = today();
+  manual.querySelector('.error').textContent = '';
+  $('#dlg-manual').showModal();
 });
-$('#btn-manual-close').addEventListener('click', () => (manual.hidden = true));
-manual.addEventListener('submit', e => {
-  e.preventDefault();
+manual.addEventListener('submit', ev => {
+  if (ev.submitter?.value === 'close') return;
   const { date, start, end } = Object.fromEntries(new FormData(manual));
   const err = validateManual(date, start, end);
   manual.querySelector('.error').textContent = err || '';
-  if (err) return;
+  if (err) return ev.preventDefault();
   store.addSegments(manualToSegments(date, start, end));
-  manual.start.value = manual.end.value = '';
-  manual.hidden = true;
   renderHome();
   flash(`Plantão registrado: ${fmtDate(date)} ${start} – ${end}`);
 });
@@ -127,7 +152,7 @@ function renderResumo() {
   const [y, m] = (from || today()).split('-').map(Number);
   const whole = monthRange(new Date(y, m - 1, 1));
   $('#period-label').textContent = from === whole.from && to === whole.to
-    ? `${MESES[m - 1].toUpperCase()} ${y}`
+    ? `${MESES[m - 1]} ${y}`
     : `${from ? fmtDate(from) : '…'} – ${to ? fmtDate(to) : '…'}`;
   const tbody = $('#tabela tbody');
   tbody.replaceChildren(...rows.map(e => {
@@ -137,9 +162,8 @@ function renderResumo() {
     return tr;
   }));
   $('#empty').hidden = rows.length > 0;
-  const total = rows.reduce((s, e) => s + minutes(e.start, e.end), 0);
-  $('#total').textContent = fmtDuration(total);
-  $('#total-label').textContent = `total · ${rows.length} registro${rows.length === 1 ? '' : 's'}`;
+  $('#total').textContent = hours(rows);
+  $('#total-label').textContent = `Total de ${rows.length} registro${rows.length === 1 ? '' : 's'}`;
 }
 
 // ---- edit dialog
@@ -194,6 +218,7 @@ $('#file-import').addEventListener('change', async ev => {
 
 // ---- start
 document.addEventListener('visibilitychange', () => document.hidden || renderHome());
+setInterval(paintSky, 60000);
 store.requestPersist();
 renderHome();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
