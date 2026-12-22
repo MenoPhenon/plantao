@@ -108,8 +108,9 @@ tbody tr:active { background: #eef4f8; }
 #empty { padding: 22px 4px; color: #54697c; }
 .total { display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid #12273c; padding: 12px 4px 4px; }
 .total b { font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.backup { margin-top: 14px; }
-.backup button { background: #ffffffeb; color: #12273c; border-radius: 16px; min-height: 48px; font-size: 14px; font-weight: 500; }
+.send { background: #ffd27a; color: #3a2200; flex: none; }
+.backup { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: auto; padding-top: 10px; font-size: 14px; }
+.backup button { min-height: 44px; padding: 0 8px; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---- forms */
 label { display: grid; gap: 5px; font-size: 14px; color: #54697c; min-width: 0; }

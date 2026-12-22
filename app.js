@@ -162,6 +162,7 @@ function renderResumo() {
     return tr;
   }));
   $('#empty').hidden = rows.length > 0;
+  $('#btn-rh').hidden = !rows.length;
   $('#total').textContent = hours(rows);
   $('#total-label').textContent = `Total de ${rows.length} registro${rows.length === 1 ? '' : 's'}`;
 }
@@ -194,14 +195,52 @@ edit.addEventListener('submit', ev => {
   renderResumo();
 });
 
-// ---- backup
-$('#btn-export').addEventListener('click', () => {
+function download(file) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([store.backupText()], { type: 'application/json' }));
-  a.download = `plantoes-${today()}.json`;
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000); // Safari loses the blob if revoked immediately
+}
+
+// ---- image for HR: only the three columns they receive, laid out like the old spreadsheet
+function drawTable(rows) {
+  const W = 900, H = 76, P = 30, lines = [['DATA', 'HORA INICIAL', 'HORA FINAL'], ...rows.map(e => [fmtDate(e.date), e.start, e.end])];
+  const canvas = document.createElement('canvas'), g = canvas.getContext('2d'), col = (W - 2 * P) / 3;
+  canvas.width = W;
+  canvas.height = lines.length * H + 2 * P;
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, W, canvas.height);
+  g.fillStyle = '#e6edf2';
+  g.fillRect(P, P, W - 2 * P, H);
+  g.strokeStyle = '#9fb0bd';
+  g.lineWidth = 2;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  lines.forEach((cells, r) => cells.forEach((text, c) => {
+    g.strokeRect(P + c * col, P + r * H, col, H);
+    g.fillStyle = '#12273c';
+    g.font = r ? '36px system-ui, sans-serif' : 'bold 28px system-ui, sans-serif';
+    g.fillText(text, P + (c + .5) * col, P + (r + .5) * H + 2);
+  }));
+  return canvas;
+}
+
+$('#btn-rh').addEventListener('click', async () => {
+  const from = $('#from').value, to = $('#to').value;
+  const blob = await new Promise(r => drawTable(inRange(store.loadEntries(), from, to)).toBlob(r, 'image/png'));
+  const file = new File([blob], `plantoes-${from}-a-${to}.png`, { type: 'image/png' });
+  if (!navigator.canShare?.({ files: [file] })) return download(file);
+  try {
+    await navigator.share({ files: [file] });
+  } catch (err) {
+    if (err.name !== 'AbortError') download(file); // AbortError: the user closed the share sheet
+  }
 });
+
+// ---- backup
+$('#btn-export').addEventListener('click', () =>
+  download(new File([store.backupText()], `plantoes-${today()}.json`, { type: 'application/json' })));
 $('#btn-import').addEventListener('click', () => $('#file-import').click());
 $('#file-import').addEventListener('change', async ev => {
   const file = ev.target.files[0];

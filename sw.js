@@ -1,5 +1,5 @@
 // Bump CACHE on every deploy so phones pick up the new files.
-const CACHE = 'plantao-v3';
+const CACHE = 'plantao-v4';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'store.js',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
